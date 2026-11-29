@@ -7,6 +7,6 @@ const recintoSchema = new mongoose.Schema({
     aforoMaximo: Number
 });
 
-const Recinto = mongoose.model('libros', recintoSchema);
+const Recinto = mongoose.model('recintos', recintoSchema);
 
 module.exports = Recinto;
