@@ -16,6 +16,22 @@ router.get('/', async (req, res) => {
     }
 });
 
+router.get('/nombre/:nombre', async (req, res) => {
+    try {
+        const nombreEscapado = req.params.nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regexNombre = new RegExp(`^${nombreEscapado}$`, 'i');
+        const eventos = await Eventos.find({ nombre: { $in: regexNombre} }).populate('evento');
+
+        if (eventos.length > 0) {
+            res.status(200).json({ ok: true, resultado: eventos });
+        } else {
+            res.status(404).json({ ok: false, error: 'No se han encontrado eventos' });
+        }
+    } catch (error) {
+        res.status(404).json({ ok: false, error: 'No se han encontrado eventos' });
+    }
+});
+
 router.get('/localidad/:nombre', async (req, res) => {
     try {
         const nombreEscapado = req.params.nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

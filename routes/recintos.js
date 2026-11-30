@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const Evento = require('../models/evento');
 const Recinto = require('../models/recinto');
 
 router.get('/', async (req, res) => {
@@ -68,6 +69,12 @@ router.delete('/:id', async (req, res) => {
         if (!recinto) {
             return res.status(404).json({ ok: false, error: `Error eliminando recinto ${idRecinto}` });
         }
+
+        const eventosAsociados = await Eventos.find({ recinto: { $in: recinto} });
+        if (eventosAsociados) {
+            return res.status(400).json({ ok: false, error: `El recinto con id ${idRecinto} tiene ${eventosAsociados.length} eventos asociados`});
+        }
+
         res.status(200).json({ ok: true, resultado: recinto });
     } catch (error) {
         res.status(404).json({ ok: false, error: `Error eliminando recinto ${idRecinto}` });
