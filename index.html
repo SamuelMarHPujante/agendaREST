@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión de Eventos y Entradas</title>
+    <title>Gestión de Eventos, Recintos y Entradas</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-body">
@@ -23,7 +23,7 @@
         <div id="mensaje" class="d-none" role="status"></div>
 
         <!-- Formulario Nuevo Recinto -->
-        <details class="card mb-3">
+        <details id="panelRecinto" class="card mb-3">
             <summary class="card-header fw-bold" style="cursor: pointer;">🏟️ Añadir Nuevo Recinto</summary>
             <div class="card-body">
                 <form onsubmit="crearRecinto(event)" class="row g-3">
@@ -50,13 +50,13 @@
             </div>
         </details>
 
-        <!-- Formulario Nuevo Evento -->
-        <details class="card mb-4" open>
-            <summary class="card-header fw-bold" style="cursor: pointer;">➕ Añadir Nuevo Evento</summary>
+        <!-- Formulario Crear / Editar Evento -->
+        <details id="panelEvento" class="card mb-4" open>
+            <summary id="tituloFormEvento" class="card-header fw-bold" style="cursor: pointer;">➕ Añadir Nuevo Evento</summary>
             <div class="card-body">
-                <form onsubmit="crearEvento(event)" class="row g-3">
+                <form onsubmit="guardarEvento(event)" class="row g-3">
                     <div class="col-md-4">
-                        <label class="form-label">Nombre del evento</label>
+                        <label class="form-label">Nombre del evento (mín. 5 car.)</label>
                         <input id="evNombre" class="form-control" minlength="5" required>
                     </div>
                     <div class="col-md-4">
@@ -69,31 +69,78 @@
                             <option value="">Selecciona un recinto...</option>
                         </select>
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Tipo de entrada inicial</label>
-                        <input id="entTipo" class="form-control" value="General" minlength="3" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Precio (€)</label>
-                        <input id="entPrecio" type="number" min="0" step="0.01" class="form-control" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Entradas disponibles</label>
-                        <input id="entDisponibles" type="number" min="0" class="form-control" required>
-                    </div>
+
+                    <!-- Contenedor dinámico de tipos de entrada -->
                     <div class="col-12">
-                        <button type="submit" class="btn btn-primary">Crear Evento</button>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label fw-semibold mb-0">Tipos de entrada</label>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarFilaEntrada()">
+                                ➕ Añadir otro tipo de entrada
+                            </button>
+                        </div>
+                        <div id="contenedorEntradas" class="d-flex flex-column gap-2"></div>
+                    </div>
+
+                    <div class="col-12 d-flex gap-2">
+                        <button id="btnGuardarEvento" type="submit" class="btn btn-primary">Crear Evento</button>
+                        <button id="btnCancelarEdicion" type="button" class="btn btn-outline-secondary d-none" onclick="resetearFormEvento()">
+                            Cancelar edición
+                        </button>
                     </div>
                 </form>
             </div>
         </details>
 
+        <!-- Barra de búsqueda conectada a los endpoints -->
+        <section class="card mb-4">
+            <div class="card-header fw-bold">🔍 Buscar en la API</div>
+            <div class="card-body">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label">Recurso</label>
+                        <select id="busquedaRecurso" class="form-select" onchange="actualizarPlaceholderBusqueda()">
+                            <option value="eventos">Eventos</option>
+                            <option value="recintos">Recintos</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Filtrar por</label>
+                        <select id="busquedaTipo" class="form-select" onchange="actualizarPlaceholderBusqueda()">
+                            <option value="localidad">Localidad</option>
+                            <option value="id">ID exacto</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Término de búsqueda</label>
+                        <input id="busquedaValor" type="search" class="form-control" placeholder="Ej: Alicante">
+                    </div>
+                    <div class="col-md-2 d-flex gap-2">
+                        <button type="button" class="btn btn-primary w-100" onclick="ejecutarBusqueda()">Buscar</button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="limpiarBusqueda()" title="Ver todos">↻</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- Catálogo de Eventos -->
-        <h2 class="h4 mb-3">Próximos Eventos</h2>
-        <div id="listaEventos" class="row g-3"></div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 id="tituloCatalogoEventos" class="h4 mb-0">Eventos</h2>
+            <span id="contadorEventos" class="text-body-secondary small"></span>
+        </div>
+        <div id="listaEventos" class="row g-3 mb-5"></div>
+
+        <!-- Listado de Recintos (consulta y borrado; la API no define PUT /recintos/:id) -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 id="tituloCatalogoRecintos" class="h4 mb-0">Recintos disponibles</h2>
+            <span id="contadorRecintos" class="text-body-secondary small"></span>
+        </div>
+        <div id="listaRecintos" class="row g-3"></div>
     </main>
 
     <script>
+        let eventosCache = [];
+        let idEventoEdicion = null;
+
         function cambiarTema(tema) {
             if (tema === "auto") document.documentElement.removeAttribute("data-bs-theme");
             else document.documentElement.setAttribute("data-bs-theme", tema);
@@ -106,60 +153,89 @@
             msg.innerHTML = `${texto} <button type="button" class="btn-close" onclick="this.parentElement.classList.add('d-none')"></button>`;
         }
 
-        async function cargarRecintos() {
-            try {
-                const res = await fetch('/recintos');
-                const data = await res.json();
-                const select = document.getElementById('evRecinto');
-                select.innerHTML = '<option value="">Selecciona un recinto...</option>';
-                if (data.ok && data.resultado) {
-                    data.resultado.forEach(r => {
-                        select.innerHTML += `<option value="${r._id}">${r.nombre} (${r.localidad})</option>`;
-                    });
-                }
-            } catch (e) {
-                console.error("Error cargando recintos", e);
+        // --- GESTIÓN DINÁMICA DE FILAS DE ENTRADA ---
+        function agregarFilaEntrada(tipo = "", precio = "", disponibles = "") {
+            const contenedor = document.getElementById("contenedorEntradas");
+            const fila = document.createElement("div");
+            fila.className = "row g-2 align-items-center fila-entrada";
+            fila.innerHTML = `
+                <div class="col-md-4">
+                    <input type="text" class="form-control ent-tipo" placeholder="Tipo (ej: General, VIP)" minlength="3" value="${tipo}" required>
+                </div>
+                <div class="col-md-3">
+                    <input type="number" class="form-control ent-precio" placeholder="Precio (€)" min="0" step="0.01" value="${precio}" required>
+                </div>
+                <div class="col-md-3">
+                    <input type="number" class="form-control ent-disponibles" placeholder="Disponibles" min="0" step="1" value="${disponibles}" required>
+                </div>
+                <div class="col-md-2">
+                    <button type="button" class="btn btn-outline-danger w-100" onclick="eliminarFilaEntrada(this)">Quitar</button>
+                </div>
+            `;
+            contenedor.appendChild(fila);
+        }
+
+        function eliminarFilaEntrada(boton) {
+            const filas = document.querySelectorAll(".fila-entrada");
+            if (filas.length > 1) {
+                boton.closest(".fila-entrada").remove();
+            } else {
+                mostrarMensaje("El evento debe tener al menos un tipo de entrada.", "warning");
             }
         }
 
-        async function cargarEventos() {
-            try {
-                const res = await fetch('/eventos');
-                const data = await res.json();
-                const lista = document.getElementById('listaEventos');
-                lista.innerHTML = '';
+        function obtenerEntradasFormulario() {
+            const filas = document.querySelectorAll(".fila-entrada");
+            return Array.from(filas).map(fila => ({
+                tipo: fila.querySelector(".ent-tipo").value.trim(),
+                precio: Number(fila.querySelector(".ent-precio").value),
+                disponibles: Number(fila.querySelector(".ent-disponibles").value)
+            }));
+        }
 
+        // --- CARGA Y RENDERIZADO DE RECINTOS ---
+        async function cargarRecintos(url = "/recintos") {
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                const select = document.getElementById("evRecinto");
+                const lista = document.getElementById("listaRecintos");
+                const contador = document.getElementById("contadorRecintos");
+
+                // Solo refresca el selector del formulario cuando cargamos todos
+                if (url === "/recintos") {
+                    const valorActual = select.value;
+                    select.innerHTML = '<option value="">Selecciona un recinto...</option>';
+                    if (data.ok && Array.isArray(data.resultado)) {
+                        data.resultado.forEach(r => {
+                            select.innerHTML += `<option value="${r._id}">${r.nombre} (${r.localidad})</option>`;
+                        });
+                        select.value = valorActual;
+                    }
+                }
+
+                lista.innerHTML = "";
                 if (!data.ok) {
-                    lista.innerHTML = `<p class="text-muted">${data.error || 'No hay eventos.'}</p>`;
+                    contador.textContent = "0 recintos";
+                    lista.innerHTML = `<p class="text-muted">${data.error || "No se han encontrado recintos."}</p>`;
                     return;
                 }
 
-                data.resultado.forEach(ev => {
-                    const fechaFormateada = new Date(ev.fecha).toLocaleDateString('es-ES');
-                    const nombreRecinto = ev.recinto?.nombre || 'Recinto desconocido';
-                    const localidadRecinto = ev.recinto?.localidad || '';
+                // GET /recintos/:id devuelve un objeto; GET /recintos y /localidad devuelven un array
+                const recintos = Array.isArray(data.resultado) ? data.resultado : [data.resultado];
+                contador.textContent = `${recintos.length} recinto(s)`;
 
-                    const entradasHTML = (ev.entradas || []).map(ent => `
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <span><strong>${ent.tipo}</strong>: ${ent.precio}€ (${ent.disponibles} disp.)</span>
-                            <button class="btn btn-sm btn-outline-success" 
-                                    onclick="comprarEntrada('${ev._id}', '${ent.tipo}')"
-                                    ${ent.disponibles <= 0 ? 'disabled' : ''}>
-                                Comprar 1
-                            </button>
-                        </li>
-                    `).join('');
-
+                recintos.forEach(r => {
                     lista.innerHTML += `
                         <div class="col-md-6 col-lg-4">
                             <div class="card h-100 shadow-sm">
                                 <div class="card-body d-flex flex-column">
-                                    <h3 class="h5">${ev.nombre}</h3>
-                                    <p class="text-body-secondary mb-1">📅 ${fechaFormateada}</p>
-                                    <p class="text-body-secondary mb-3">📍 ${nombreRecinto} (${localidadRecinto})</p>
-                                    <ul class="list-group list-group-flush mb-3">${entradasHTML}</ul>
-                                    <button class="btn btn-sm btn-outline-danger mt-auto" onclick="eliminarEvento('${ev._id}')">
-                                        🗑️ Eliminar evento
+                                    <h3 class="h5">${r.nombre}</h3>
+                                    <p class="text-body-secondary mb-1">📍 ${r.direccion} (${r.localidad})</p>
+                                    <p class="text-body-secondary mb-1">👥 Aforo máx.: ${r.aforoMaximo ?? "No especificado"}</p>
+                                    <p class="small text-body-secondary mb-3">ID: <code>${r._id}</code></p>
+                                    <button class="btn btn-sm btn-outline-danger mt-auto" onclick="eliminarRecinto('${r._id}')">
+                                        🗑️ Eliminar recinto
                                     </button>
                                 </div>
                             </div>
@@ -167,21 +243,136 @@
                     `;
                 });
             } catch (e) {
-                mostrarMensaje("Error conectando con el servidor", "danger");
+                mostrarMensaje("Error conectando con el servidor al cargar recintos.", "danger");
             }
         }
 
+        // --- CARGA Y RENDERIZADO DE EVENTOS ---
+        async function cargarEventos(url = "/eventos") {
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                const lista = document.getElementById("listaEventos");
+                const contador = document.getElementById("contadorEventos");
+                lista.innerHTML = "";
+
+                if (!data.ok) {
+                    eventosCache = [];
+                    contador.textContent = "0 eventos";
+                    lista.innerHTML = `<p class="text-muted">${data.error || "No hay eventos."}</p>`;
+                    return;
+                }
+
+                const eventos = Array.isArray(data.resultado) ? data.resultado : [data.resultado];
+                eventosCache = eventos;
+                contador.textContent = `${eventos.length} evento(s)`;
+
+                eventos.forEach(ev => {
+                    const fechaFormateada = new Date(ev.fecha).toLocaleDateString("es-ES");
+                    const nombreRecinto = ev.recinto?.nombre || "Recinto desconocido";
+                    const localidadRecinto = ev.recinto?.localidad || "";
+
+                    const entradasHTML = (ev.entradas || []).map(ent => `
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span><strong>${ent.tipo}</strong>: ${ent.precio}€ (${ent.disponibles} disp.)</span>
+                                <button class="btn btn-sm btn-outline-info"
+                                        onclick="consultarEntrada('${ev._id}', '${ent.tipo}')"
+                                        title="GET /eventos/entradas/:idEvento/:tipoEntrada">
+                                    ℹ️ Verificar
+                                </button>
+                            </div>
+                            <div class="input-group input-group-sm">
+                                <input type="number" min="1" max="${ent.disponibles}" value="1"
+                                       class="form-control" id="cant-${ev._id}-${ent.tipo}">
+                                <button class="btn btn-outline-success"
+                                        onclick="comprarEntradas('${ev._id}', '${ent.tipo}')"
+                                        ${ent.disponibles <= 0 ? "disabled" : ""}>
+                                    Comprar
+                                </button>
+                            </div>
+                        </li>
+                    `).join("");
+
+                    lista.innerHTML += `
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 shadow-sm">
+                                <div class="card-body d-flex flex-column">
+                                    <h3 class="h5">${ev.nombre}</h3>
+                                    <p class="text-body-secondary mb-1">📅 ${fechaFormateada}</p>
+                                    <p class="text-body-secondary mb-1">📍 ${nombreRecinto} (${localidadRecinto})</p>
+                                    <p class="small text-body-secondary mb-3">ID: <code>${ev._id}</code></p>
+                                    <ul class="list-group list-group-flush mb-3">${entradasHTML}</ul>
+                                    <div class="d-flex gap-2 mt-auto">
+                                        <button class="btn btn-sm btn-outline-primary w-50" onclick="prepararEdicionEvento('${ev._id}')">
+                                            ✏️ Editar
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger w-50" onclick="eliminarEvento('${ev._id}')">
+                                            🗑️ Eliminar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (e) {
+                mostrarMensaje("Error conectando con el servidor al cargar eventos.", "danger");
+            }
+        }
+
+        // --- BUSCADOR USANDO ENDPOINTS DE LA API ---
+        function actualizarPlaceholderBusqueda() {
+            const tipo = document.getElementById("busquedaTipo").value;
+            const input = document.getElementById("busquedaValor");
+            input.placeholder = tipo === "localidad"
+                ? "Ej: Alicante"
+                : "Ej: 6b0c7f0f0f0c8ff1fa3c355f";
+        }
+
+        async function ejecutarBusqueda() {
+            const recurso = document.getElementById("busquedaRecurso").value;
+            const tipo = document.getElementById("busquedaTipo").value;
+            const valor = document.getElementById("busquedaValor").value.trim();
+
+            if (!valor) {
+                mostrarMensaje("Introduce un término de búsqueda.", "warning");
+                return;
+            }
+
+            const endpoint = tipo === "localidad"
+                ? `/${recurso}/localidad/${encodeURIComponent(valor)}`
+                : `/${recurso}/${encodeURIComponent(valor)}`;
+
+            if (recurso === "eventos") {
+                document.getElementById("tituloCatalogoEventos").textContent = `Eventos (filtro: ${valor})`;
+                await cargarEventos(endpoint);
+            } else {
+                document.getElementById("tituloCatalogoRecintos").textContent = `Recintos (filtro: ${valor})`;
+                await cargarRecintos(endpoint);
+            }
+        }
+
+        async function limpiarBusqueda() {
+            document.getElementById("busquedaValor").value = "";
+            document.getElementById("tituloCatalogoEventos").textContent = "Eventos";
+            document.getElementById("tituloCatalogoRecintos").textContent = "Recintos disponibles";
+            await cargarRecintos("/recintos");
+            await cargarEventos("/eventos");
+        }
+
+        // --- CREAR RECINTO ---
         async function crearRecinto(e) {
             e.preventDefault();
             const body = {
-                nombre: document.getElementById('recNombre').value.trim(),
-                direccion: document.getElementById('recDireccion').value.trim(),
-                localidad: document.getElementById('recLocalidad').value.trim(),
-                aforoMaximo: Number(document.getElementById('recAforo').value) || undefined
+                nombre: document.getElementById("recNombre").value.trim(),
+                direccion: document.getElementById("recDireccion").value.trim(),
+                localidad: document.getElementById("recLocalidad").value.trim(),
+                aforoMaximo: Number(document.getElementById("recAforo").value) || undefined
             };
-            const res = await fetch('/recintos', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+            const res = await fetch("/recintos", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(body)
             });
             const data = await res.json();
@@ -194,40 +385,76 @@
             }
         }
 
-        async function crearEvento(e) {
-            e.preventDefault();
-            const body = {
-                nombre: document.getElementById('evNombre').value.trim(),
-                fecha: document.getElementById('evFecha').value,
-                recinto: document.getElementById('evRecinto').value,
-                entradas: [{
-                    tipo: document.getElementById('entTipo').value.trim(),
-                    precio: Number(document.getElementById('entPrecio').value),
-                    disponibles: Number(document.getElementById('entDisponibles').value)
-                }]
-            };
-            const res = await fetch('/eventos', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body)
-            });
+        async function eliminarRecinto(id) {
+            const res = await fetch(`/recintos/${id}`, { method: "DELETE" });
             const data = await res.json();
             if (data.ok) {
-                mostrarMensaje("Evento creado correctamente.");
-                e.target.reset();
-                cargarEventos();
+                mostrarMensaje("Recinto eliminado.");
+                cargarRecintos();
             } else {
                 mostrarMensaje(data.error, "danger");
             }
         }
 
-        async function comprarEntrada(idEvento, tipo) {
-            const res = await fetch(`/eventos/entradas/${idEvento}/${encodeURIComponent(tipo)}/1`, {
-                method: 'PUT'
+        // --- CREAR O EDITAR EVENTO (POST / PUT) ---
+        function prepararEdicionEvento(id) {
+            const ev = eventosCache.find(item => item._id === id);
+            if (!ev) return;
+
+            idEventoEdicion = ev._id;
+            document.getElementById("evNombre").value = ev.nombre;
+            document.getElementById("evFecha").value = new Date(ev.fecha).toISOString().split("T")[0];
+            document.getElementById("evRecinto").value = ev.recinto?._id || ev.recinto;
+
+            const contenedor = document.getElementById("contenedorEntradas");
+            contenedor.innerHTML = "";
+            if (ev.entradas && ev.entradas.length > 0) {
+                ev.entradas.forEach(ent => agregarFilaEntrada(ent.tipo, ent.precio, ent.disponibles));
+            } else {
+                agregarFilaEntrada();
+            }
+
+            document.getElementById("tituloFormEvento").textContent = `✏️ Editando Evento: ${ev.nombre}`;
+            document.getElementById("btnGuardarEvento").textContent = "Guardar cambios";
+            document.getElementById("btnCancelarEdicion").classList.remove("d-none");
+
+            const panel = document.getElementById("panelEvento");
+            panel.open = true;
+            panel.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        function resetearFormEvento() {
+            idEventoEdicion = null;
+            document.querySelector("#panelEvento form").reset();
+            document.getElementById("contenedorEntradas").innerHTML = "";
+            agregarFilaEntrada("General", "", "");
+            document.getElementById("tituloFormEvento").textContent = "➕ Añadir Nuevo Evento";
+            document.getElementById("btnGuardarEvento").textContent = "Crear Evento";
+            document.getElementById("btnCancelarEdicion").classList.add("d-none");
+        }
+
+        async function guardarEvento(e) {
+            e.preventDefault();
+            const body = {
+                nombre: document.getElementById("evNombre").value.trim(),
+                fecha: document.getElementById("evFecha").value,
+                recinto: document.getElementById("evRecinto").value,
+                entradas: obtenerEntradasFormulario()
+            };
+
+            const esEdicion = idEventoEdicion !== null;
+            const url = esEdicion ? `/eventos/${idEventoEdicion}` : "/eventos";
+            const method = esEdicion ? "PUT" : "POST";
+
+            const res = await fetch(url, {
+                method,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body)
             });
             const data = await res.json();
             if (data.ok) {
-                mostrarMensaje(`Entrada ${tipo} comprada.`);
+                mostrarMensaje(esEdicion ? "Evento actualizado correctamente." : "Evento creado correctamente.");
+                resetearFormEvento();
                 cargarEventos();
             } else {
                 mostrarMensaje(data.error, "danger");
@@ -235,9 +462,10 @@
         }
 
         async function eliminarEvento(id) {
-            const res = await fetch(`/eventos/${id}`, { method: 'DELETE' });
+            const res = await fetch(`/eventos/${id}`, { method: "DELETE" });
             const data = await res.json();
             if (data.ok) {
+                if (idEventoEdicion === id) resetearFormEvento();
                 mostrarMensaje("Evento eliminado.");
                 cargarEventos();
             } else {
@@ -245,9 +473,38 @@
             }
         }
 
+        // --- ENDPOINTS ESPECÍFICOS DE ENTRADAS ---
+        async function consultarEntrada(idEvento, tipo) {
+            const res = await fetch(`/eventos/entradas/${idEvento}/${encodeURIComponent(tipo)}`);
+            const data = await res.json();
+            if (data.ok) {
+                mostrarMensaje(`Entrada <strong>${tipo}</strong> → Precio: ${data.resultado.precio}€ | Disponibles: ${data.resultado.disponibles}`, "info");
+            } else {
+                mostrarMensaje(data.error, "danger");
+            }
+        }
+
+        async function comprarEntradas(idEvento, tipo) {
+            const input = document.getElementById(`cant-${idEvento}-${tipo}`);
+            const cantidad = Number(input?.value) || 1;
+
+            const res = await fetch(`/eventos/entradas/${idEvento}/${encodeURIComponent(tipo)}/${cantidad}`, {
+                method: "PUT"
+            });
+            const data = await res.json();
+            if (data.ok) {
+                mostrarMensaje(`Se han comprado ${cantidad} entrada(s) de tipo ${tipo}.`);
+                cargarEventos();
+            } else {
+                mostrarMensaje(data.error, "danger");
+            }
+        }
+
+        // Inicialización
         const temaGuardado = localStorage.getItem("tema") || "auto";
         document.getElementById("tema").value = temaGuardado;
         cambiarTema(temaGuardado);
+        agregarFilaEntrada("General", "", "");
         cargarRecintos();
         cargarEventos();
     </script>

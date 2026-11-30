@@ -8,7 +8,7 @@ const recintosRouter = require('./routes/recintos');
 
 const app = express();
 const PUERTO = process.env.PORT || 8080;
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/eventos';
+const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/eventos';
 
 app.use(cors());
 app.use(express.json());

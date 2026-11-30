@@ -31,7 +31,10 @@ router.get('/:id', async (req, res) => {
 
 router.get('/localidad/:nombre', async (req, res) => {
     try {
-        const recintos = await Recinto.find({ localidad: req.params.nombre });
+        const nombreEscapado = req.params.nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regexLocalidad = new RegExp(`^${nombreEscapado}$`, 'i');
+
+        const recintos = await Recinto.find({ localidad: regexLocalidad });
         if (recintos.length > 0) {
             res.status(200).json({ ok: true, resultado: recintos });
         } else {

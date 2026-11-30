@@ -18,7 +18,10 @@ router.get('/', async (req, res) => {
 
 router.get('/localidad/:nombre', async (req, res) => {
     try {
-        const recintosLocalidad = await Recinto.find({ localidad: req.params.nombre }).select('_id');
+        const nombreEscapado = req.params.nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regexLocalidad = new RegExp(`^${nombreEscapado}$`, 'i');
+
+        const recintosLocalidad = await Recinto.find({ localidad: regexLocalidad }).select('_id');
         const idsRecintos = recintosLocalidad.map(r => r._id);
 
         const eventos = await Evento.find({
