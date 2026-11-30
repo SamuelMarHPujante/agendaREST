@@ -8,4 +8,7 @@
 "npm start" ó "npm.cmd start" en caso de que no funcione el primero
 
 ## Ejecutar tests
-"node .\tests\test_eventos.js" y "node .\tests\test_recintos.js"
+"npm ..." ó "npm.cmd ..." con:
+"test:recintos" para ejecutar "node tests/test_recintos.js"
+"test:eventos" para ejecutar "node tests/test_eventos.js",
+"test" para ejecutar ambos uno después de otro
